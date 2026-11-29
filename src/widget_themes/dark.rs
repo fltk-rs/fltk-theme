@@ -154,12 +154,26 @@ fn dark_spacer_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
     dark_spacer_thin_down_frame(x, y, w, h, c);
 }
 
+fn scaled_radio(d: &Unscaled, filled: bool) {
+    let borders = [solid(rgb(0x303030)), split(0x757575, 0x626262)];
+    // 2 is the width offset the frame is registered with
+    d.radio(&borders, gradient_fill(0x747474, 0x636363), filled, 2);
+}
+
 fn dark_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, false);
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x30, 0x30, 0x30)));
     draw_arc(x, y, w, h, 0.0, 360.0);
 }
 
 fn dark_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, true);
+        return;
+    }
     // top edges
     set_draw_color(activated_color(Color::from_rgb(0x75, 0x75, 0x75)));
     draw_arc(x + 1, y + 1, w - 2, h - 2, 0.0, 180.0);

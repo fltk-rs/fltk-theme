@@ -34,6 +34,8 @@ pub(crate) struct Unscaled {
     pub y: i32,
     pub w: i32,
     pub h: i32,
+    /// The area in FLTK units
+    units: (i32, i32, i32, i32),
     active: bool,
 }
 
@@ -61,6 +63,7 @@ impl Unscaled {
             y: py,
             w: scale_coord(x + w, s) - px,
             h: scale_coord(y + h, s) - py,
+            units: (x, y, w, h),
             active: app::draw_frame_active(),
         })
     }
@@ -143,6 +146,102 @@ impl Unscaled {
         }
     }
 
+    /// Draws the round frame of a radio button: nested circular borders and
+    /// a fill. With `filled` unset only the borders are drawn.
+    ///
+    /// FLTK draws the mark of a checked radio button itself, in scaled
+    /// units, so the frame is centered on the point where the mark will be
+    /// rather than on the area in device pixels. `frame_dw` is the width
+    /// offset the frame type is registered with, which the mark's size and
+    /// position depend on (see `Fl_Light_Button::draw()`).
+    pub fn radio(&self, borders: &[Border], fill: Fill, filled: bool, frame_dw: i32) {
+        let s = self.s;
+        let (ux, uy, uw, uh) = self.units;
+        let size = uw.min(uh);
+        let mut mark = (size - frame_dw) / 2 + 1;
+        if (size - mark) & 1 != 0 {
+            mark += 1;
+        }
+        let offset = (size - mark) / 2;
+        let center = |u: i32| {
+            let (from, to) = (u + offset, u + size - offset);
+            if cfg!(target_os = "windows") {
+                // coordinates are rounded down one by one
+                (scale_coord(from, s) + scale_coord(to, s)) as f32 / 2.0
+            } else {
+                // coordinates are scaled as they are
+                (from + to) as f32 * s / 2.0
+            }
+        };
+        let (cx, cy) = (center(ux), center(uy));
+        let radius = size as f32 * s / 2.0;
+        let t = self.line() as f32;
+        let inner = radius - borders.len() as f32 * t;
+        // how much of a pixel `dist` away from the center a disc covers
+        let coverage = |r: f32, dist: f32| (r - dist + 0.5).clamp(0.0, 1.0);
+        let color_at = |dx: f32, dy: f32| -> Option<Color> {
+            let dist = (dx * dx + dy * dy).sqrt();
+            let outer = coverage(radius, dist);
+            if outer <= 0.01 || (!filled && coverage(inner, dist) >= 0.5) {
+                return None;
+            }
+            let down = ((dy + radius) / (2.0 * radius)).clamp(0.0, 1.0);
+            let mut color = Color::Background;
+            for (k, b) in borders.iter().enumerate() {
+                let first = match b.2 {
+                    Blend::Split => dy < 0.0,
+                    Blend::Diagonal => dx + dy < 0.0,
+                    Blend::Smooth => false,
+                };
+                let c = match b.2 {
+                    Blend::Smooth => Color::color_average(b.1, b.0, down),
+                    _ if first => b.0,
+                    _ => b.1,
+                };
+                let cov = coverage(radius - k as f32 * t, dist);
+                color = Color::color_average(c, color, cov);
+            }
+            if filled {
+                let down = ((dy + inner) / (2.0 * inner).max(1.0)).clamp(0.0, 1.0);
+                let c = match fill {
+                    Fill::Gradient(c1, c2) => Color::color_average(c2, c1, down),
+                    Fill::Split { top, bottom, .. } => {
+                        if dy < 0.0 {
+                            Color::color_average(top.1, top.0, down * 2.0)
+                        } else {
+                            Color::color_average(bottom.1, bottom.0, down * 2.0 - 1.0)
+                        }
+                    }
+                };
+                color = Color::color_average(c, color, coverage(inner, dist));
+            }
+            Some(color)
+        };
+        let (x0, x1) = ((cx - radius).floor() as i32, (cx + radius).ceil() as i32);
+        let (y0, y1) = ((cy - radius).floor() as i32, (cy + radius).ceil() as i32);
+        for py in y0..y1 {
+            // pixels of the same color are filled in one go
+            let mut run: Option<(i32, Color)> = None;
+            for px in x0..=x1 {
+                let c = if px < x1 {
+                    color_at(px as f32 + 0.5 - cx, py as f32 + 0.5 - cy)
+                } else {
+                    None
+                };
+                match (run, c) {
+                    (Some((_, a)), Some(b)) if a == b => {}
+                    (prev, c) => {
+                        if let Some((start, a)) = prev {
+                            self.set_color(a);
+                            draw::draw_rectf(start, py, px - start, 1);
+                        }
+                        run = c.map(|c| (px, c));
+                    }
+                }
+            }
+        }
+    }
+
     /// Draws a rounded frame described by `spec`.
     ///
     /// With `fill` unset only the borders are drawn. With `sideways` set the
@@ -161,7 +260,7 @@ impl Unscaled {
             .min(h as f32 / 2.0);
         let mid = y + h / 2;
         let color = |b: &Border, row: i32| match b.2 {
-            Blend::Split => {
+            Blend::Split | Blend::Diagonal => {
                 if row < mid {
                     b.0
                 } else {
@@ -251,6 +350,9 @@ pub(crate) enum Blend {
     Split,
     /// A gradient from the top of the frame to the bottom
     Smooth,
+    /// The first color on the top left of the frame, the second on the
+    /// bottom right. Only round frames support it.
+    Diagonal,
 }
 
 /// A border which is 1 unit wide at 100%
@@ -267,6 +369,10 @@ pub(crate) const fn split(top: u32, bottom: u32) -> Border {
 
 pub(crate) const fn smooth(top: u32, bottom: u32) -> Border {
     Border(rgb(top), rgb(bottom), Blend::Smooth)
+}
+
+pub(crate) const fn diagonal(top_left: Color, bottom_right: Color) -> Border {
+    Border(top_left, bottom_right, Blend::Diagonal)
 }
 
 /// What's inside the borders of a rounded frame

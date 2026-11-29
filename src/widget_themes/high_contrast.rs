@@ -125,7 +125,21 @@ fn high_contrast_default_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color)
     high_contrast_default_button_up_frame(x, y, w, h, c);
 }
 
+fn scaled_radio(d: &Unscaled, filled: bool) {
+    let gray = |level: char| Color::gray_ramp(level as i32 - 'A' as i32);
+    let borders = [
+        diagonal(gray('M'), gray('W')),
+        diagonal(gray('A'), gray('T')),
+    ];
+    // 4 is the width offset the frame is registered with
+    d.radio(&borders, flat(gray('W')), filled, 4);
+}
+
 fn high_contrast_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, false);
+        return;
+    }
     // top and left outer border
     set_draw_color(activated_color(Color::gray_ramp('M' as i32 - 'A' as i32)));
     draw_arc(x, y, w, h, 45.0, 225.0);
@@ -141,6 +155,10 @@ fn high_contrast_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color
 }
 
 fn high_contrast_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, true);
+        return;
+    }
     set_draw_color(activated_color(Color::gray_ramp('W' as i32 - 'A' as i32)));
     draw_pie(x + 2, y + 2, w - 4, h - 4, 0.0, 360.0);
     high_contrast_radio_round_down_frame(x, y, w, h, c);

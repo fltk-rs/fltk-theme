@@ -221,12 +221,25 @@ fn greybird_spacer_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
     greybird_spacer_thin_down_frame(x, y, w, h, c);
 }
 
+fn scaled_radio(d: &Unscaled, c: Color, filled: bool) {
+    // 6 is the width offset the frame is registered with
+    d.radio(&[solid(rgb(0x808080))], flat(c), filled, 6);
+}
+
 fn greybird_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, c, false);
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x80, 0x80, 0x80)));
     draw_arc(x, y, w, h, 0.0, 360.0);
 }
 
 fn greybird_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, c, true);
+        return;
+    }
     set_draw_color(c);
     draw_pie(x + 1, y + 1, w - 2, h - 2, 0.0, 360.0);
     greybird_radio_round_down_frame(x, y, w, h, c);
