@@ -62,18 +62,6 @@ fn scaled_check(d: &Unscaled, c: Color, fill: bool) {
     d.rounded(&spec, fill, false);
 }
 
-fn scaled_radio(d: &Unscaled, c: Color, fill: bool) {
-    // a circle, as the radius is limited to half the size of the frame
-    let spec = RoundedSpec {
-        radius: f32::MAX,
-        borders: &[solid(rgb(0x808080))],
-        highlight: None,
-        fill: flat(c),
-        open_bottom: false,
-    };
-    d.rounded(&spec, fill, false);
-}
-
 fn scaled_input(d: &Unscaled, c: Color, fill: bool) {
     let spec = RoundedSpec {
         borders: &[smooth(0x848484, 0xAAAAAA), solid(rgb(0xECECEC))],
@@ -234,19 +222,11 @@ fn greybird_spacer_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
-    if let Some(d) = Unscaled::begin(x, y, w, h) {
-        scaled_radio(&d, c, false);
-        return;
-    }
     set_draw_color(activated_color(Color::from_rgb(0x80, 0x80, 0x80)));
     draw_arc(x, y, w, h, 0.0, 360.0);
 }
 
 fn greybird_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
-    if let Some(d) = Unscaled::begin(x, y, w, h) {
-        scaled_radio(&d, c, true);
-        return;
-    }
     set_draw_color(c);
     draw_pie(x + 1, y + 1, w - 2, h - 2, 0.0, 360.0);
     greybird_radio_round_down_frame(x, y, w, h, c);

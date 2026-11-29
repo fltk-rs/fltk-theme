@@ -2,26 +2,7 @@ use super::*;
 use fltk::{app, enums::Color, misc::Tooltip};
 
 // The frames below are drawn pixel by pixel, which is only right when the GUI
-// isn't scaled. When it is, they are drawn in device pixels instead, from the
-// descriptions which follow.
-
-fn gray(level: char) -> Color {
-    Color::gray_ramp(level as i32 - 'A' as i32)
-}
-
-fn scaled_radio(d: &Unscaled, fill: bool) {
-    let spec = RoundedSpec {
-        radius: f32::MAX,
-        borders: &[
-            diagonal(gray('M'), gray('W')),
-            diagonal(gray('A'), gray('T')),
-        ],
-        highlight: None,
-        fill: flat(gray('W')),
-        open_bottom: false,
-    };
-    d.rounded(&spec, fill, false);
-}
+// isn't scaled. When it is, they are drawn in device pixels instead.
 
 fn classic_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
     if let Some(d) = Unscaled::begin(x, y, w, h) {
@@ -124,10 +105,6 @@ fn classic_default_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn classic_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
-    if let Some(d) = Unscaled::begin(x, y, w, h) {
-        scaled_radio(&d, false);
-        return;
-    }
     // top and left outer border
     set_draw_color(activated_color(Color::gray_ramp('M' as i32 - 'A' as i32)));
     draw_arc(x, y, w, h, 45.0, 225.0);
@@ -143,10 +120,6 @@ fn classic_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn classic_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
-    if let Some(d) = Unscaled::begin(x, y, w, h) {
-        scaled_radio(&d, true);
-        return;
-    }
     set_draw_color(activated_color(Color::gray_ramp('W' as i32 - 'A' as i32)));
     draw_pie(x + 2, y + 2, w - 4, h - 4, 0.0, 360.0);
     classic_radio_round_down_frame(x, y, w, h, c);

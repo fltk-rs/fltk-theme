@@ -160,10 +160,8 @@ impl Unscaled {
             .min(w as f32 / 2.0)
             .min(h as f32 / 2.0);
         let mid = y + h / 2;
-        // the column where the diagonal from bottom left to top right crosses a row
-        let diagonal = |row: i32| x + y + (w + h) / 2 - row;
         let color = |b: &Border, row: i32| match b.2 {
-            Blend::Split | Blend::Diagonal => {
+            Blend::Split => {
                 if row < mid {
                     b.0
                 } else {
@@ -184,33 +182,15 @@ impl Unscaled {
             let hole = if fill { None } else { Some(next) };
             let highlight = if depth == 1 { spec.highlight } else { None };
             let top = shape.y + t;
-            if let Blend::Diagonal = border.2 {
-                painter.paint(
-                    shape,
-                    hole,
-                    |row| (i32::MIN, diagonal(row)),
-                    |_| border.0,
-                    |_| under.0,
-                );
-                painter.paint(
-                    shape,
-                    hole,
-                    |row| (diagonal(row), i32::MAX),
-                    |_| border.1,
-                    |_| under.1,
-                );
-            } else {
-                painter.paint(
-                    shape,
-                    hole,
-                    |_| (i32::MIN, i32::MAX),
-                    |row| match highlight {
-                        Some(c) if row < top => c,
-                        _ => color(border, row),
-                    },
-                    |row| color(under, row),
-                );
-            }
+            painter.paint(
+                shape,
+                hole,
+                |row| match highlight {
+                    Some(c) if row < top => c,
+                    _ => color(border, row),
+                },
+                |row| color(under, row),
+            );
             under = border;
             shape = next;
         }
@@ -229,7 +209,6 @@ impl Unscaled {
         painter.paint(
             shape,
             None,
-            |_| (i32::MIN, i32::MAX),
             |row| match (highlight, spec.fill) {
                 (Some(c), _) if row < y0 + t => c,
                 (_, Fill::Gradient(c1, c2)) => blend((c1, c2), row - y0, y1 - y0),
@@ -272,9 +251,6 @@ pub(crate) enum Blend {
     Split,
     /// A gradient from the top of the frame to the bottom
     Smooth,
-    /// The first color on the top left of the frame, the second on the
-    /// bottom right
-    Diagonal,
 }
 
 /// A border which is 1 unit wide at 100%
@@ -291,10 +267,6 @@ pub(crate) const fn split(top: u32, bottom: u32) -> Border {
 
 pub(crate) const fn smooth(top: u32, bottom: u32) -> Border {
     Border(rgb(top), rgb(bottom), Blend::Smooth)
-}
-
-pub(crate) const fn diagonal(top_left: Color, bottom_right: Color) -> Border {
-    Border(top_left, bottom_right, Blend::Diagonal)
 }
 
 /// What's inside the borders of a rounded frame
@@ -322,8 +294,7 @@ pub(crate) const fn gradient_fill(top: u32, bottom: u32) -> Fill {
 /// Describes a rounded frame: nested borders and a fill
 pub(crate) struct RoundedSpec<'a> {
     /// Corner radius of the outer border in FLTK units. A radius of 0 gives
-    /// a rectangle, and a huge one a circle, as it's limited to half the
-    /// size of the frame.
+    /// a rectangle.
     pub radius: f32,
     /// Borders, from the outside in
     pub borders: &'a [Border],
@@ -424,14 +395,12 @@ impl Painter {
 
     /// Fills `shape` row by row, leaving out `hole`.
     ///
-    /// `clip` limits the columns `[from, to)` filled in a row. `fg` gives
-    /// the fill color of a row, and `under` the color the row has before
-    /// filling, which the pixels on the rounded edge are mixed with.
+    /// `fg` gives the fill color of a row, and `under` the color the row has
+    /// before filling, which the pixels on the rounded edge are mixed with.
     fn paint(
         &self,
         shape: Shape,
         hole: Option<Shape>,
-        clip: impl Fn(i32) -> (i32, i32),
         fg: impl Fn(i32) -> Color,
         under: impl Fn(i32) -> Color,
     ) {
@@ -448,7 +417,6 @@ impl Painter {
         };
         for row in shape.y..shape.y + shape.h {
             let c = fg(row);
-            let (from, to) = clip(row);
             let (x0, x1) = shape.span(row, FULL);
             let (hx0, hx1) = match hole {
                 Some(hole) => {
@@ -463,15 +431,12 @@ impl Painter {
                 let cov = shape.coverage(i, j);
                 if cov > 1.0 - FULL {
                     let mixed = Color::color_average(c, under(row), cov);
-                    for x in [shape.x + j, shape.x + shape.w - 1 - j] {
-                        if x >= from && x < to {
-                            self.rectf(x, row, 1, 1, mixed);
-                        }
-                    }
+                    self.rectf(shape.x + j, row, 1, 1, mixed);
+                    self.rectf(shape.x + shape.w - 1 - j, row, 1, 1, mixed);
                 }
             }
             // what's left of the hole, and what's right of it
-            let key = (x0.max(from), hx0.min(to), hx1.max(from), x1.min(to), c);
+            let key = (x0, hx0, hx1, x1, c);
             run = match run {
                 Some((k, y, n)) if k == key => Some((k, y, n + 1)),
                 other => {

@@ -3,7 +3,9 @@ use fltk::{app, enums::Color, misc::Tooltip};
 
 // The frames below are drawn pixel by pixel, which is only right when the GUI
 // isn't scaled. When it is, they are drawn in device pixels instead, from the
-// descriptions which follow.
+// descriptions which follow. Radio buttons are the exception: FLTK draws their
+// mark in scaled units, and only a frame drawn the same way stays centered
+// around it.
 
 const BUTTON_RADIUS: f32 = 2.5;
 
@@ -61,18 +63,6 @@ const DEFAULT_BUTTON_UP: RoundedSpec = RoundedSpec {
 const DEFAULT_HOVERED_UP: RoundedSpec = RoundedSpec {
     fill: HOVERED_FILL,
     ..DEFAULT_BUTTON_UP
-};
-
-const RADIO_ROUND_DOWN: RoundedSpec = RoundedSpec {
-    radius: f32::MAX,
-    borders: &[
-        solid(rgb(0x8F8F8F)),
-        solid(rgb(0xF4F4F4)),
-        diagonal(rgb(0xAEAEAE), rgb(0xE4E4E4)),
-    ],
-    highlight: None,
-    fill: flat(rgb(0xF5F5F5)),
-    open_bottom: false,
 };
 
 fn scaled_input_frame(d: &Unscaled, t: i32) {
@@ -274,10 +264,6 @@ pub(crate) fn aero_spacer_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color
 }
 
 pub(crate) fn aero_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
-    if let Some(d) = Unscaled::begin(x, y, w, h) {
-        d.rounded(&RADIO_ROUND_DOWN, false, false);
-        return;
-    }
     // middle border
     set_draw_color(activated_color(Color::from_rgb(0xF4, 0xF4, 0xF4)));
     draw_arc(x + 1, y + 1, w - 2, h - 2, 0.0, 360.0);
@@ -293,10 +279,6 @@ pub(crate) fn aero_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Col
 }
 
 pub(crate) fn aero_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
-    if let Some(d) = Unscaled::begin(x, y, w, h) {
-        d.rounded(&RADIO_ROUND_DOWN, true, false);
-        return;
-    }
     set_draw_color(activated_color(Color::from_rgb(0xF5, 0xF5, 0xF5)));
     draw_pie(x + 2, y + 2, w - 4, h - 4, 0.0, 360.0);
     aero_radio_round_down_frame(x, y, w, h, c);

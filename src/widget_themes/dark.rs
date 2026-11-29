@@ -13,15 +13,6 @@ const BUTTON_UP: RoundedSpec = RoundedSpec {
     open_bottom: false,
 };
 
-// a circle, as the radius is limited to half the size of the frame
-const RADIO_ROUND_DOWN: RoundedSpec = RoundedSpec {
-    radius: f32::MAX,
-    borders: &[solid(rgb(0x303030)), split(0x757575, 0x626262)],
-    highlight: None,
-    fill: gradient_fill(0x747474, 0x636363),
-    ..BUTTON_UP
-};
-
 const DEPRESSED_DOWN: RoundedSpec = RoundedSpec {
     borders: &[smooth(0x272727, 0x303030)],
     highlight: Some(rgb(0x333333)),
@@ -164,19 +155,11 @@ fn dark_spacer_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn dark_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
-    if let Some(d) = Unscaled::begin(x, y, w, h) {
-        d.rounded(&RADIO_ROUND_DOWN, false, false);
-        return;
-    }
     set_draw_color(activated_color(Color::from_rgb(0x30, 0x30, 0x30)));
     draw_arc(x, y, w, h, 0.0, 360.0);
 }
 
 fn dark_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
-    if let Some(d) = Unscaled::begin(x, y, w, h) {
-        d.rounded(&RADIO_ROUND_DOWN, true, false);
-        return;
-    }
     // top edges
     set_draw_color(activated_color(Color::from_rgb(0x75, 0x75, 0x75)));
     draw_arc(x + 1, y + 1, w - 2, h - 2, 0.0, 180.0);
