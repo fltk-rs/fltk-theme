@@ -1,31 +1,81 @@
 use super::*;
 use fltk::{app, enums::Color, misc::Tooltip};
 
+// The frames below are drawn pixel by pixel, which is only right when the GUI
+// isn't scaled. When it is, they are drawn in device pixels instead, from the
+// descriptions which follow.
+
+fn gray(level: char) -> Color {
+    Color::gray_ramp(level as i32 - 'A' as i32)
+}
+
+fn scaled_radio(d: &Unscaled, fill: bool) {
+    let spec = RoundedSpec {
+        radius: f32::MAX,
+        borders: &[
+            diagonal(gray('M'), gray('W')),
+            diagonal(gray('A'), gray('T')),
+        ],
+        highlight: None,
+        fill: flat(gray('W')),
+        open_bottom: false,
+    };
+    d.rounded(&spec, fill, false);
+}
+
 fn high_contrast_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.border(0, 2 * t, rgb(0x00FFFF));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x00, 0xFF, 0xFF)));
     draw_rect(x, y, w, h);
     draw_rect(x + 1, y + 1, w - 2, h - 2);
 }
 
 fn high_contrast_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(2 * t, rgb(0x202020));
+        d.border(0, 2 * t, rgb(0x00FFFF));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x20, 0x20, 0x20)));
     draw_rectf(x + 2, y + 2, w - 4, h - 4);
     high_contrast_button_up_frame(x, y, w, h, c);
 }
 
 fn high_contrast_check_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.border(0, 2 * t, rgb(0x008080));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x00, 0x80, 0x80)));
     draw_rect(x, y, w, h);
     draw_rect(x + 1, y + 1, w - 2, h - 2);
 }
 
 fn high_contrast_check_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(2 * t, c);
+        d.border(0, 2 * t, rgb(0x008080));
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 2, y + 2, w - 4, h - 4);
     high_contrast_check_down_frame(x, y, w, h, c);
 }
 
 fn high_contrast_panel_thin_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.top_left(0, t, rgb(0x00FFFF));
+        d.bottom_right(0, t, rgb(0x008080));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x00, 0xFF, 0xFF)));
     draw_yxline2(x, y + h - 1, y, x + w - 1);
     set_draw_color(activated_color(Color::from_rgb(0x00, 0x80, 0x80)));
@@ -33,12 +83,25 @@ fn high_contrast_panel_thin_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn high_contrast_panel_thin_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(t, c);
+        d.top_left(0, t, rgb(0x00FFFF));
+        d.bottom_right(0, t, rgb(0x008080));
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 1, y + 1, w - 2, h - 2);
     high_contrast_panel_thin_up_frame(x, y, w, h, c);
 }
 
 fn high_contrast_spacer_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.top_left(0, t, rgb(0x008080));
+        d.bottom_right(0, t, rgb(0x00FFFF));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x00, 0x80, 0x80)));
     draw_yxline2(x, y + h - 1, y, x + w - 1);
     set_draw_color(activated_color(Color::from_rgb(0x00, 0xFF, 0xFF)));
@@ -46,24 +109,46 @@ fn high_contrast_spacer_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color
 }
 
 fn high_contrast_spacer_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(t, c);
+        d.top_left(0, t, rgb(0x008080));
+        d.bottom_right(0, t, rgb(0x00FFFF));
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 1, y + 1, w - 2, h - 2);
     high_contrast_spacer_thin_down_frame(x, y, w, h, c);
 }
 
 fn high_contrast_default_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.border(0, 2 * t, rgb(0xFFFFFF));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0xFF, 0xFF, 0xFF)));
     draw_rect(x, y, w, h);
     draw_rect(x + 1, y + 1, w - 2, h - 2);
 }
 
 fn high_contrast_default_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(2 * t, rgb(0x202020));
+        d.border(0, 2 * t, rgb(0xFFFFFF));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x20, 0x20, 0x20)));
     draw_rectf(x + 2, y + 2, w - 4, h - 4);
     high_contrast_default_button_up_frame(x, y, w, h, c);
 }
 
 fn high_contrast_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, false);
+        return;
+    }
     // top and left outer border
     set_draw_color(activated_color(Color::gray_ramp('M' as i32 - 'A' as i32)));
     draw_arc(x, y, w, h, 45.0, 225.0);
@@ -79,18 +164,33 @@ fn high_contrast_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color
 }
 
 fn high_contrast_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, true);
+        return;
+    }
     set_draw_color(activated_color(Color::gray_ramp('W' as i32 - 'A' as i32)));
     draw_pie(x + 2, y + 2, w - 4, h - 4, 0.0, 360.0);
     high_contrast_radio_round_down_frame(x, y, w, h, c);
 }
 
 fn high_contrast_hovered_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.border(0, 2 * t, rgb(0xFFFFFF));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0xFF, 0xFF, 0xFF)));
     draw_rect(x, y, w, h);
     draw_rect(x + 1, y + 1, w - 2, h - 2);
 }
 
 fn high_contrast_hovered_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(2 * t, rgb(0x008080));
+        d.border(0, 2 * t, rgb(0xFFFFFF));
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x00, 0x80, 0x80)));
     draw_rectf(x + 2, y + 2, w - 4, h - 4);
     high_contrast_hovered_up_frame(x, y, w, h, c);

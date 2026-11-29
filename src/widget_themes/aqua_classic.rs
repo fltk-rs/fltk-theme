@@ -1,7 +1,81 @@
 use super::*;
 use fltk::{app, enums::Color, misc::Tooltip};
 
+// The frames below are drawn pixel by pixel, which is only right when the GUI
+// isn't scaled. When it is, they are drawn in device pixels instead, from the
+// descriptions which follow.
+
+const BUTTON_UP: RoundedSpec = RoundedSpec {
+    radius: 4.0,
+    borders: &[smooth(0x9A9A9A, 0x909090), split(0xFCFCFC, 0xF4F4F4)],
+    highlight: None,
+    fill: Fill::Split {
+        top: pair(0xFFFFFF, 0xF6F5F4),
+        bottom: pair(0xEDECEA, 0xEFEEEC),
+        at: 0.0,
+    },
+    open_bottom: false,
+};
+
+const DEPRESSED_DOWN: RoundedSpec = RoundedSpec {
+    borders: &[smooth(0x4C54AA, 0x434672), split(0x7CABE9, 0x5FA1EA)],
+    highlight: Some(rgb(0xBCD6EF)),
+    fill: Fill::Split {
+        top: pair(0xA3C1EF, 0x67A1E9),
+        bottom: pair(0x4693E9, 0xAAD4F0),
+        at: 0.0,
+    },
+    open_bottom: true,
+    ..BUTTON_UP
+};
+
+const DEFAULT_BUTTON_UP: RoundedSpec = RoundedSpec {
+    borders: &[smooth(0x4E59A6, 0x484F69), split(0x7ABFEF, 0x53AFEF)],
+    highlight: Some(rgb(0xD0EAF6)),
+    fill: Fill::Split {
+        top: pair(0xBFDCF7, 0x84C4F1),
+        bottom: pair(0x59B5F1, 0xBAE9F7),
+        at: 0.0,
+    },
+    open_bottom: true,
+    ..BUTTON_UP
+};
+
+fn scaled_radio(d: &Unscaled, c: Color, fill: bool) {
+    // a circle, as the radius is limited to half the size of the frame
+    let spec = RoundedSpec {
+        radius: f32::MAX,
+        borders: &[solid(devalued(c, 0.42194)), split(0xF6F6F6, 0xEBEBEB)],
+        ..BUTTON_UP
+    };
+    d.rounded(&spec, fill, false);
+}
+
+fn scaled_tabs(d: &Unscaled, c: Color, fill: bool) {
+    let spec = RoundedSpec {
+        borders: &[smooth(0xAEAEAE, 0x8E8E8E), smooth(0xFAFAFA, 0xF2F2F2)],
+        fill: flat(c),
+        ..BUTTON_UP
+    };
+    d.rounded(&spec, fill, false);
+}
+
+fn scaled_input_frame(d: &Unscaled, t: i32) {
+    // side and bottom outer borders
+    d.border(0, t, rgb(0xBABABA));
+    // top outer border
+    d.top(0, t, rgb(0x9B9B9B));
+    // inner border
+    d.border(t, t, rgb(0xF5F5F5));
+    // top shadow
+    d.top(t, t, rgb(0xE3E3E3));
+}
+
 fn aqua_classic_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&BUTTON_UP, false, w < h);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0x9A, 0x9A, 0x9A)));
     draw_xyline(x + 3, y, x + w - 4);
@@ -35,6 +109,10 @@ fn aqua_classic_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn aqua_classic_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&BUTTON_UP, true, w < h);
+        return;
+    }
     if w >= h {
         // top gradient
         vertical_gradient(
@@ -72,17 +150,34 @@ fn aqua_classic_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn aqua_classic_panel_thin_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.border(0, t, devalued(c, 0.06751));
+        return;
+    }
     set_draw_color(activated_color(devalued(c, 0.06751)));
     draw_rect(x, y, w, h);
 }
 
 fn aqua_classic_panel_thin_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(t, c);
+        d.border(0, t, devalued(c, 0.06751));
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 1, y + 1, w - 2, h - 2);
     aqua_classic_panel_thin_up_frame(x, y, w, h, c);
 }
 
 fn aqua_classic_spacer_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.top_left(0, t, rgb(0xD6D6D6));
+        d.bottom_right(0, t, rgb(0xF3F3F3));
+        return;
+    }
     // top and left borders
     set_draw_color(activated_color(Color::from_rgb(0xD6, 0xD6, 0xD6)));
     draw_yxline2(x, y + h - 2, y, x + w - 2);
@@ -92,17 +187,32 @@ fn aqua_classic_spacer_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color)
 }
 
 fn aqua_classic_spacer_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(t, c);
+        d.top_left(0, t, rgb(0xD6D6D6));
+        d.bottom_right(0, t, rgb(0xF3F3F3));
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 1, y + 1, w - 2, h - 2);
     aqua_classic_spacer_thin_down_frame(x, y, w, h, c);
 }
 
 fn aqua_classic_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, c, false);
+        return;
+    }
     set_draw_color(activated_color(devalued(c, 0.42194)));
     draw_arc(x, y, w, h, 0.0, 360.0);
 }
 
 fn aqua_classic_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, c, true);
+        return;
+    }
     // top edges
     set_draw_color(activated_color(Color::from_rgb(0xF6, 0xF6, 0xF6)));
     draw_arc(x + 1, y + 1, w - 2, h - 2, 0.0, 180.0);
@@ -128,6 +238,10 @@ fn aqua_classic_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn aqua_classic_depressed_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEPRESSED_DOWN, false, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0x4C, 0x54, 0xAA)));
     draw_xyline(x + 3, y, x + w - 4);
@@ -160,6 +274,10 @@ fn aqua_classic_depressed_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn aqua_classic_depressed_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEPRESSED_DOWN, true, false);
+        return;
+    }
     // top gradient
     vertical_gradient(
         x + 2,
@@ -182,6 +300,11 @@ fn aqua_classic_depressed_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn aqua_classic_input_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        scaled_input_frame(&d, t);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0x9B, 0x9B, 0x9B)));
     draw_xyline(x, y, x + w - 1);
@@ -197,12 +320,22 @@ fn aqua_classic_input_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) 
 }
 
 fn aqua_classic_input_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(2 * t, rgb(0xFFFFFF));
+        scaled_input_frame(&d, t);
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0xFF, 0xFF, 0xFF)));
     draw_rectf(x + 2, y + 3, w - 4, h - 4);
     aqua_classic_input_thin_down_frame(x, y, w, h, c);
 }
 
 fn aqua_classic_default_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEFAULT_BUTTON_UP, false, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0x4E, 0x59, 0xA6)));
     draw_xyline(x + 3, y, x + w - 4);
@@ -235,6 +368,10 @@ fn aqua_classic_default_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color
 }
 
 fn aqua_classic_default_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEFAULT_BUTTON_UP, true, false);
+        return;
+    }
     // top gradient
     vertical_gradient(
         x + 2,
@@ -257,6 +394,10 @@ fn aqua_classic_default_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) 
 }
 
 fn aqua_classic_tabs_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_tabs(&d, c, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0xAE, 0xAE, 0xAE)));
     draw_xyline(x + 3, y, x + w - 4);
@@ -288,12 +429,22 @@ fn aqua_classic_tabs_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn aqua_classic_tabs_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_tabs(&d, c, true);
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 2, y + 2, w - 4, h - 4);
     aqua_classic_tabs_frame(x, y, w, h, c);
 }
 
 fn aqua_classic_swatch_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.border(0, t, rgb(0xA3A3A3));
+        d.border(t, t, rgb(0xFFFFFF));
+        return;
+    }
     // outer border
     set_draw_color(activated_color(Color::from_rgb(0xA3, 0xA3, 0xA3)));
     draw_rect(x, y, w, h);
@@ -303,6 +454,13 @@ fn aqua_classic_swatch_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn aqua_classic_swatch_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(2 * t, c);
+        d.border(0, t, rgb(0xA3A3A3));
+        d.border(t, t, rgb(0xFFFFFF));
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 2, y + 2, w - 4, h - 4);
     aqua_classic_swatch_frame(x, y, w, h, c);

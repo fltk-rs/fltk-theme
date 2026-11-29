@@ -17,6 +17,9 @@ pub(crate) mod dark;
 pub(crate) mod greybird;
 pub(crate) mod high_contrast;
 pub(crate) mod metro;
+mod scaled;
+
+pub(crate) use scaled::*;
 
 // const OS_BG_DOWN_BOX_TYPE: UnmappedFrameType = UnmappedFrameType::from_i32(FrameType::FreeBoxType.as_i32() + 1);
 
@@ -63,39 +66,11 @@ pub(crate) fn use_native_settings() {
 }
 
 pub(crate) fn vertical_gradient(x1: i32, y1: i32, x2: i32, y2: i32, c1: Color, c2: Color) {
-    let imax = y2 - y1;
-    let d = if imax > 0 { imax } else { 1 };
-    if app::draw_frame_active() {
-        for i in 0..=imax {
-            let w = 1.0 - i as f32 / d as f32;
-            set_draw_color(Color::color_average(c1, c2, w));
-            draw_xyline(x1, y1 + i, x2);
-        }
-    } else {
-        for i in 0..=imax {
-            let w = 1.0 - i as f32 / d as f32;
-            set_draw_color(Color::inactive(&Color::color_average(c1, c2, w)));
-            draw_xyline(x1, y1 + i, x2);
-        }
-    }
+    gradient(x1, x2, y1, y2, c1, c2, true);
 }
 
 pub(crate) fn horizontal_gradient(x1: i32, y1: i32, x2: i32, y2: i32, c1: Color, c2: Color) {
-    let imax = x2 - x1;
-    let d = if imax > 0 { imax } else { 1 };
-    if app::draw_frame_active() {
-        for i in 0..=imax {
-            let w = 1.0 - i as f32 / d as f32;
-            set_draw_color(Color::color_average(c1, c2, w));
-            draw_yxline(x1 + i, y1, y2);
-        }
-    } else {
-        for i in 0..=imax {
-            let w = 1.0 - i as f32 / d as f32;
-            set_draw_color(Color::inactive(&Color::color_average(c1, c2, w)));
-            draw_yxline(x1 + i, y1, y2);
-        }
-    }
+    gradient(y1, y2, x1, x2, c1, c2, false);
 }
 
 pub(crate) fn devalued(c: Color, w: f32) -> Color {

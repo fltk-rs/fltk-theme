@@ -1,7 +1,93 @@
 use super::*;
 use fltk::{app, enums::Color, misc::Tooltip};
 
+// The frames below are drawn pixel by pixel, which is only right when the GUI
+// isn't scaled. When it is, they are drawn in device pixels instead, from the
+// descriptions which follow.
+
+const BUTTON_UP: RoundedSpec = RoundedSpec {
+    radius: 2.5,
+    borders: &[smooth(0xA6A6A6, 0x878787), smooth(0xEEEEEE, 0xE4E4E4)],
+    highlight: None,
+    fill: gradient_fill(0xDBDBDB, 0xCCCCCC),
+    open_bottom: true,
+};
+
+const HOVERED_UP: RoundedSpec = RoundedSpec {
+    borders: &[smooth(0xAEAEAE, 0x8E8E8E), smooth(0xF3F3F3, 0xEDEDED)],
+    fill: gradient_fill(0xE6E6E6, 0xD6D6D6),
+    ..BUTTON_UP
+};
+
+const DEPRESSED_DOWN: RoundedSpec = RoundedSpec {
+    borders: &[smooth(0x8A8A8A, 0x717171)],
+    fill: Fill::Split {
+        top: pair(0xAFAFAF, 0xB4B4B4),
+        bottom: pair(0xB4B4B4, 0xAAAAAA),
+        at: 5.0,
+    },
+    open_bottom: false,
+    ..BUTTON_UP
+};
+
+const DEFAULT_BUTTON_UP: RoundedSpec = RoundedSpec {
+    borders: &[smooth(0x69829D, 0x596B7D), smooth(0x88B7E9, 0x79ACE1)],
+    fill: gradient_fill(0x72A7DF, 0x639CD7),
+    ..BUTTON_UP
+};
+
+const DEFAULT_DEPRESSED_DOWN: RoundedSpec = RoundedSpec {
+    borders: &[smooth(0x58718C, 0x485A6C)],
+    fill: Fill::Split {
+        top: pair(0x5383B2, 0x5C92C7),
+        bottom: pair(0x5C92C7, 0x4D7BA5),
+        at: 5.0,
+    },
+    open_bottom: false,
+    ..BUTTON_UP
+};
+
+const TABS: RoundedSpec = RoundedSpec {
+    fill: flat(rgb(0xD9D9D9)),
+    ..BUTTON_UP
+};
+
+fn scaled_check(d: &Unscaled, c: Color, fill: bool) {
+    let spec = RoundedSpec {
+        borders: &[smooth(0x808080, 0x909090)],
+        fill: flat(c),
+        open_bottom: false,
+        ..BUTTON_UP
+    };
+    d.rounded(&spec, fill, false);
+}
+
+fn scaled_radio(d: &Unscaled, c: Color, fill: bool) {
+    // a circle, as the radius is limited to half the size of the frame
+    let spec = RoundedSpec {
+        radius: f32::MAX,
+        borders: &[solid(rgb(0x808080))],
+        highlight: None,
+        fill: flat(c),
+        open_bottom: false,
+    };
+    d.rounded(&spec, fill, false);
+}
+
+fn scaled_input(d: &Unscaled, c: Color, fill: bool) {
+    let spec = RoundedSpec {
+        borders: &[smooth(0x848484, 0xAAAAAA), solid(rgb(0xECECEC))],
+        fill: flat(c),
+        ..BUTTON_UP
+    };
+    d.rounded(&spec, fill, false);
+}
+
 fn greybird_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&BUTTON_UP, false, w < h);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0xA6, 0xA6, 0xA6)));
     draw_xyline(x + 2, y, x + w - 3);
@@ -30,6 +116,10 @@ fn greybird_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&BUTTON_UP, true, w < h);
+        return;
+    }
     if w >= h {
         vertical_gradient(
             x + 2,
@@ -53,6 +143,10 @@ fn greybird_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_check_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_check(&d, c, false);
+        return;
+    }
     // top border
     set_draw_color(activated_color(Color::from_rgb(0x80, 0x80, 0x80)));
     draw_xyline(x + 2, y, x + w - 3);
@@ -74,6 +168,12 @@ fn greybird_check_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_panel_thin_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.top_left(0, t, rgb(0xDADADA));
+        d.bottom_right(0, t, rgb(0xC1C1C1));
+        return;
+    }
     // top and left borders
     set_draw_color(activated_color(Color::from_rgb(0xDA, 0xDA, 0xDA)));
     draw_yxline2(x, y + h - 2, y, x + w - 2);
@@ -83,18 +183,35 @@ fn greybird_panel_thin_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_check_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_check(&d, c, true);
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 1, y + 1, w - 2, h - 2);
     greybird_check_down_frame(x, y, w, h, c);
 }
 
 fn greybird_panel_thin_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(t, c);
+        d.top_left(0, t, rgb(0xDADADA));
+        d.bottom_right(0, t, rgb(0xC1C1C1));
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 1, y + 1, w - 2, h - 2);
     greybird_panel_thin_up_frame(x, y, w, h, c);
 }
 
 fn greybird_spacer_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.top_left(0, t, rgb(0xBABABA));
+        d.bottom_right(0, t, rgb(0xDADADA));
+        return;
+    }
     // top and left borders
     set_draw_color(activated_color(Color::from_rgb(0xBA, 0xBA, 0xBA)));
     draw_yxline2(x, y + h - 2, y, x + w - 2);
@@ -104,23 +221,42 @@ fn greybird_spacer_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_spacer_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        let t = d.line();
+        d.fill(t, c);
+        d.top_left(0, t, rgb(0xBABABA));
+        d.bottom_right(0, t, rgb(0xDADADA));
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 1, y + 1, w - 2, h - 2);
     greybird_spacer_thin_down_frame(x, y, w, h, c);
 }
 
 fn greybird_radio_round_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, c, false);
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0x80, 0x80, 0x80)));
     draw_arc(x, y, w, h, 0.0, 360.0);
 }
 
 fn greybird_radio_round_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_radio(&d, c, true);
+        return;
+    }
     set_draw_color(c);
     draw_pie(x + 1, y + 1, w - 2, h - 2, 0.0, 360.0);
     greybird_radio_round_down_frame(x, y, w, h, c);
 }
 
 fn greybird_hovered_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&HOVERED_UP, false, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0xAE, 0xAE, 0xAE)));
     draw_xyline(x + 2, y, x + w - 3);
@@ -149,6 +285,10 @@ fn greybird_hovered_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_hovered_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&HOVERED_UP, true, false);
+        return;
+    }
     vertical_gradient(
         x + 2,
         y + 2,
@@ -161,6 +301,10 @@ fn greybird_hovered_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_depressed_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEPRESSED_DOWN, false, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0x8A, 0x8A, 0x8A)));
     draw_xyline(x + 2, y, x + w - 3);
@@ -182,6 +326,10 @@ fn greybird_depressed_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_depressed_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEPRESSED_DOWN, true, false);
+        return;
+    }
     // top gradient
     vertical_gradient(
         x + 1,
@@ -203,6 +351,10 @@ fn greybird_depressed_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_input_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_input(&d, c, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0x84, 0x84, 0x84)));
     draw_xyline(x + 2, y, x + w - 3);
@@ -229,12 +381,20 @@ fn greybird_input_thin_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_input_thin_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        scaled_input(&d, c, true);
+        return;
+    }
     set_draw_color(activated_color(c));
     draw_rectf(x + 2, y + 2, w - 4, h - 3);
     greybird_input_thin_down_frame(x, y, w, h, c);
 }
 
 fn greybird_default_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEFAULT_BUTTON_UP, false, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0x69, 0x82, 0x9D)));
     draw_xyline(x + 2, y, x + w - 3);
@@ -263,6 +423,10 @@ fn greybird_default_button_up_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_default_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEFAULT_BUTTON_UP, true, false);
+        return;
+    }
     vertical_gradient(
         x + 2,
         y + 2,
@@ -275,6 +439,10 @@ fn greybird_default_button_up_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_default_depressed_down_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEFAULT_DEPRESSED_DOWN, false, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0x58, 0x71, 0x8C)));
     draw_xyline(x + 2, y, x + w - 3);
@@ -296,6 +464,10 @@ fn greybird_default_depressed_down_frame(x: i32, y: i32, w: i32, h: i32, c: Colo
 }
 
 fn greybird_default_depressed_down_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&DEFAULT_DEPRESSED_DOWN, true, false);
+        return;
+    }
     // top gradient
     vertical_gradient(
         x + 1,
@@ -317,6 +489,10 @@ fn greybird_default_depressed_down_box(x: i32, y: i32, w: i32, h: i32, c: Color)
 }
 
 fn greybird_tabs_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&TABS, false, false);
+        return;
+    }
     // top outer border
     set_draw_color(activated_color(Color::from_rgb(0xA6, 0xA6, 0xA6)));
     draw_xyline(x + 2, y, x + w - 3);
@@ -345,6 +521,10 @@ fn greybird_tabs_frame(x: i32, y: i32, w: i32, h: i32, c: Color) {
 }
 
 fn greybird_tabs_box(x: i32, y: i32, w: i32, h: i32, c: Color) {
+    if let Some(d) = Unscaled::begin(x, y, w, h) {
+        d.rounded(&TABS, true, false);
+        return;
+    }
     set_draw_color(activated_color(Color::from_rgb(0xD9, 0xD9, 0xD9)));
     draw_rectf(x + 2, y + 2, w - 3, h - 2);
     greybird_tabs_frame(x, y, w, h, c);
